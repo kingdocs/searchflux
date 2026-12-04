@@ -33,6 +33,11 @@ vi.mock('../../trayIconPreference', () => ({
   persistTrayIconEnabled: vi.fn(),
 }));
 
+vi.mock('../../eventsTabPreference', () => ({
+  getStoredEventsTabEnabled: vi.fn(() => true),
+  persistEventsTabEnabled: vi.fn(),
+}));
+
 vi.mock('../../tray', () => ({
   setTrayEnabled: vi.fn(),
 }));

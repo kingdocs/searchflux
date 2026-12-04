@@ -131,6 +131,10 @@
     "trayIcon": {
       "label": "Tepsi simgesini göster"
     },
+    "eventsTab": {
+      "label": "Olaylar sekmesini göster",
+      "help": "Dosya değişikliği sayacını ve olay listesini gizler. Arama sonuçlarının gerçek zamanlı güncellenmesi etkilenmez."
+    },
     "sortingLimit": {
       "label": "Sıralama sınırı"
     },

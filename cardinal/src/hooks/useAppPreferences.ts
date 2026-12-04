@@ -5,6 +5,7 @@ import { OPEN_PREFERENCES_EVENT } from '../constants/appEvents';
 import { getBrowserLanguage } from '../i18n/config';
 import { applyThemePreference, persistThemePreference } from '../theme';
 import { setTrayEnabled } from '../tray';
+import { getStoredEventsTabEnabled, persistEventsTabEnabled } from '../eventsTabPreference';
 import { getStoredTrayIconEnabled, persistTrayIconEnabled } from '../trayIconPreference';
 import { setWatchConfig } from '../utils/watchConfig';
 import type { FullDiskAccessStatus } from './useFullDiskAccessPermission';
@@ -32,6 +33,8 @@ type UseAppPreferencesResult = {
   closePreferences: () => void;
   trayIconEnabled: boolean;
   setTrayIconEnabled: (enabled: boolean) => void;
+  eventsTabEnabled: boolean;
+  setEventsTabEnabled: (enabled: boolean) => void;
   watchRoot: string;
   defaultWatchRoot: string;
   ignorePaths: string[];
@@ -65,12 +68,17 @@ export function useAppPreferences({
   const logicStartedRef = useRef(false);
   const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
   const [trayIconEnabled, setTrayIconEnabled] = useState<boolean>(() => getStoredTrayIconEnabled());
+  const [eventsTabEnabled, setEventsTabEnabled] = useState<boolean>(() => getStoredEventsTabEnabled());
   const [preferencesResetToken, setPreferencesResetToken] = useState(0);
 
   useEffect(() => {
     persistTrayIconEnabled(trayIconEnabled);
     void setTrayEnabled(trayIconEnabled);
   }, [trayIconEnabled]);
+
+  useEffect(() => {
+    persistEventsTabEnabled(eventsTabEnabled);
+  }, [eventsTabEnabled]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -165,6 +173,7 @@ export function useAppPreferences({
 
   const handleResetPreferences = useCallback(() => {
     setTrayIconEnabled(false);
+    setEventsTabEnabled(true);
     persistThemePreference('system');
     applyThemePreference('system');
     const nextLanguage = getBrowserLanguage();
@@ -179,6 +188,8 @@ export function useAppPreferences({
     closePreferences,
     trayIconEnabled,
     setTrayIconEnabled,
+    eventsTabEnabled,
+    setEventsTabEnabled,
     watchRoot,
     defaultWatchRoot,
     ignorePaths,

@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useLayoutEffect, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useLayoutEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { AppLifecycleStatus } from '../types/ipc';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ type StatusBarProps = {
   searchDurationMs: number | null;
   resultCount: number | null;
   activeTab: StatusTabKey;
+  eventsTabEnabled: boolean;
   onTabChange: (tab: StatusTabKey) => void;
   onRequestRescan: () => void;
   rescanErrorCount: number;
@@ -33,6 +34,7 @@ const StatusBar = ({
   searchDurationMs,
   resultCount,
   activeTab,
+  eventsTabEnabled,
   onTabChange,
   onRequestRescan,
   rescanErrorCount,
@@ -42,11 +44,16 @@ const StatusBar = ({
   const filesTabRef = useRef<HTMLButtonElement | null>(null);
   const eventsTabRef = useRef<HTMLButtonElement | null>(null);
   const [sliderStyle, setSliderStyle] = useState<CSSProperties>({});
+  const visibleTabs = useMemo<StatusTabKey[]>(
+    () => (eventsTabEnabled ? TABS : ['files']),
+    [eventsTabEnabled],
+  );
 
   useLayoutEffect(() => {
     // Keep the active-tab underline aligned even when labels resize or counters update.
     const updateSliderPosition = () => {
-      const activeTabRef = activeTab === 'files' ? filesTabRef : eventsTabRef;
+      const activeRefKey = visibleTabs.includes(activeTab) ? activeTab : 'files';
+      const activeTabRef = activeRefKey === 'files' ? filesTabRef : eventsTabRef;
       if (activeTabRef.current && tabsRef.current) {
         const tabRect = activeTabRef.current.getBoundingClientRect();
         const containerRect = tabsRef.current.getBoundingClientRect();
@@ -62,7 +69,7 @@ const StatusBar = ({
     // Re-align the slider when the viewport changes width.
     window.addEventListener('resize', updateSliderPosition);
     return () => window.removeEventListener('resize', updateSliderPosition);
-  }, [activeTab, scannedFiles, processedEvents]);
+  }, [activeTab, scannedFiles, processedEvents, visibleTabs]);
 
   const handleSelect = useCallback(
     (tabKey: StatusTabKey) => {
@@ -125,7 +132,7 @@ const StatusBar = ({
           aria-label={t('statusBar.aria.tablist')}
         >
           <div className="status-tabs-slider" style={sliderStyle} />
-          {TABS.map((key) => {
+          {visibleTabs.map((key) => {
             const isActive = activeTab === key;
             const label = t(`statusBar.tabs.${key}`);
             const value =

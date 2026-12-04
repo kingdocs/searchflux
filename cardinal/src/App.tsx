@@ -189,6 +189,8 @@ function App() {
     closePreferences,
     trayIconEnabled,
     setTrayIconEnabled,
+    eventsTabEnabled = true,
+    setEventsTabEnabled = () => undefined,
     watchRoot,
     defaultWatchRoot,
     ignorePaths,
@@ -206,6 +208,13 @@ function App() {
     refreshSearchResults,
     i18n,
   });
+
+  // Hiding the Events tab while it is open would strand the user on an unreachable page.
+  useEffect(() => {
+    if (!eventsTabEnabled && activeTab === 'events') {
+      onTabChange('files');
+    }
+  }, [eventsTabEnabled, activeTab, onTabChange]);
 
   useAppWindowListeners({
     activeTab,
@@ -440,6 +449,7 @@ function App() {
           searchDurationMs={durationMs}
           resultCount={resultCount}
           activeTab={activeTab}
+          eventsTabEnabled={eventsTabEnabled}
           onTabChange={onTabChange}
           onRequestRescan={requestRescan}
           rescanErrorCount={rescanErrors}
@@ -453,6 +463,8 @@ function App() {
         onSortThresholdChange={setSortThreshold}
         trayIconEnabled={trayIconEnabled}
         onTrayIconEnabledChange={setTrayIconEnabled}
+        eventsTabEnabled={eventsTabEnabled}
+        onEventsTabEnabledChange={setEventsTabEnabled}
         watchRoot={watchRoot ?? defaultWatchRoot}
         defaultWatchRoot={defaultWatchRoot}
         onWatchConfigChange={handleWatchConfigChange}

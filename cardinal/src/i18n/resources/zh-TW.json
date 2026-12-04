@@ -130,6 +130,10 @@
     "trayIcon": {
       "label": "顯示托盤圖示"
     },
+    "eventsTab": {
+      "label": "顯示「事件」標籤頁",
+      "help": "關閉後隱藏檔案變動計數與事件清單，不影響搜尋結果的即時更新。"
+    },
     "sortingLimit": {
       "label": "排序上限"
     },

@@ -131,6 +131,10 @@
     "trayIcon": {
       "label": "Mostrar ícone na bandeja"
     },
+    "eventsTab": {
+      "label": "Mostrar aba Eventos",
+      "help": "Oculta o contador e a lista de alterações de arquivos. A atualização em tempo real dos resultados não é afetada."
+    },
     "sortingLimit": {
       "label": "Limite de ordenação"
     },

@@ -26,6 +26,8 @@ const baseProps = {
   onSortThresholdChange: vi.fn(),
   trayIconEnabled: false,
   onTrayIconEnabledChange: vi.fn(),
+  eventsTabEnabled: true,
+  onEventsTabEnabledChange: vi.fn(),
   watchRoot: '/old/root',
   defaultWatchRoot: '/default/root',
   ignorePaths: ['/ignore/a', '/ignore/b'],

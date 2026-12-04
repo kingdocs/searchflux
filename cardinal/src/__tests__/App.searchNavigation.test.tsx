@@ -220,6 +220,8 @@ vi.mock('../hooks/useAppPreferences', () => ({
     closePreferences: vi.fn(),
     trayIconEnabled: false,
     setTrayIconEnabled: vi.fn(),
+    eventsTabEnabled: true,
+    setEventsTabEnabled: vi.fn(),
     watchRoot: '/',
     defaultWatchRoot: '/',
     ignorePaths: ['/Volumes'],

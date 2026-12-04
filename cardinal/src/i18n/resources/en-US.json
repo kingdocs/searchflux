@@ -131,6 +131,10 @@
     "trayIcon": {
       "label": "Show tray icon"
     },
+    "eventsTab": {
+      "label": "Show Events tab",
+      "help": "Hides the file-change counter and event list. Search results still update in real time."
+    },
     "sortingLimit": {
       "label": "Sorting limit"
     },

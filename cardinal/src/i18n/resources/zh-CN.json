@@ -130,6 +130,10 @@
     "trayIcon": {
       "label": "显示托盘图标"
     },
+    "eventsTab": {
+      "label": "显示「事件」标签页",
+      "help": "关闭后隐藏文件变动计数与事件列表，不影响搜索结果的实时更新。"
+    },
     "sortingLimit": {
       "label": "排序上限"
     },

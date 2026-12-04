@@ -131,6 +131,10 @@
     "trayIcon": {
       "label": "Afficher l’icône dans la barre d’état"
     },
+    "eventsTab": {
+      "label": "Afficher l’onglet Événements",
+      "help": "Masque le compteur et la liste des modifications de fichiers. La mise à jour en temps réel des résultats n’est pas affectée."
+    },
     "sortingLimit": {
       "label": "Limite de tri"
     },

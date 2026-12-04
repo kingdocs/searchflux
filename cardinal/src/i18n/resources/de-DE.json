@@ -131,6 +131,10 @@
     "trayIcon": {
       "label": "Tray-Symbol anzeigen"
     },
+    "eventsTab": {
+      "label": "Ereignis-Tab anzeigen",
+      "help": "Ausgeblendet werden Zähler und Liste der Dateiänderungen. Die Echtzeitaktualisierung der Suchergebnisse bleibt erhalten."
+    },
     "sortingLimit": {
       "label": "Sortierlimit"
     },
