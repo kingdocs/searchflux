@@ -1024,32 +1024,34 @@ impl SearchCache {
             .collect()
     }
 
-    pub fn handle_fs_events(&mut self, events: Vec<FsEvent>) -> Result<(), HandleFSEError> {
-        let max_event_id = events.iter().map(|e| e.id).max();
+    /// Applies incremental updates and advances the event ID before reporting a rescan request.
+    pub fn handle_fs_events(&mut self, mut events: Vec<FsEvent>) -> Result<(), HandleFSEError> {
+        let max_event_id = events.iter().map(|event| event.id).max();
+        let watch_root = self.file_nodes.path();
+
         // [port:franciscoxc/ac431d69] 先记下需要重扫，但整批照常处理完再返回 Rescan。
         // 原实现一旦有事件要求 rescan 就提前 return，同批其余变更被整体丢弃，
         // 而此后没有任何地方真的执行重扫 —— 那些删除就永久丢失了。
-        let needs_rescan = events.iter().any(|event| {
+        //
+        // [port:cardisoft/62a0d40] 把 rescan 请求在去重**之前**从批次里剔除，有两层
+        // 原因：① root 级事件深度浅、会被 scan_paths 先选中，它的后代更新会被
+        // has_selected_ancestor 整个遮蔽（删掉的目录因此留在索引里）；② `/` 上的
+        // dropped 事件若留在批次里会被送进 scan_path_recursive，撞上 parent().expect()。
+        // 只把 root 从扫描循环里 skip 掉不够 —— 遮蔽发生在 scan_paths 阶段。
+        let mut needs_rescan = false;
+        events.retain(|event| {
             if event.flag.contains(EventFlag::HistoryDone) {
                 info!("History processing done: {:?}", event);
             }
-            if event.should_rescan(self.file_nodes.path()) {
+            if event.should_rescan(watch_root) {
                 info!("Event rescan: {:?}", event);
-                true
-            } else {
-                false
+                needs_rescan = true;
+                return false;
             }
+            true
         });
 
-        // [port:franciscoxc/ac431d69] watch 根本身不能增量扫描：scan_path_recursive
-        // 会去取父目录，根为 / 时没有父目录会 panic，连带把后台线程带崩。
-        // 原先的提前 return 恰好掩盖了这条路径；改成分批处理后就暴露出来了。
-        let root = self.file_nodes.path().to_path_buf();
         for scan_path in scan_paths(events) {
-            if scan_path == root {
-                info!("Skipping the watch root; the rescan below covers it");
-                continue;
-            }
             info!("Scanning path: {scan_path:?}");
             let folder = self.scan_path_recursive(&scan_path);
             if folder.is_some() {

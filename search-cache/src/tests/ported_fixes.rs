@@ -217,3 +217,66 @@ fn a_cancelled_content_search_stops_handing_out_files() {
         "a search nobody is waiting for must not build another path"
     );
 }
+
+/// [port:cardisoft/62a0d40] rescan 请求不得连同整批增量一起丢弃，且不能被
+/// 当成普通扫描路径。官方 issue #229 / PR #245：
+///
+/// - root 级事件深度浅，若留在批次里会先被 scan_paths 选中，被删目录的后代
+///   更新会被 has_selected_ancestor 遮蔽 —— 删除永久丢失；
+/// - FSEvents 丢事件时会在 `/` 上报一条 dropped 事件，与 watch root 无关。
+///   它若漏进 scan_path_recursive，会撞上 parent().expect() 把后台线程带崩。
+#[test]
+fn rescan_requests_keep_sibling_updates_and_never_scan_the_root() {
+    use cardinal_sdk::{EventFlag, FsEvent};
+
+    let tmp = TempDir::new("rescan_batch_keeps_updates").unwrap();
+    let root = tmp.path();
+    fs::create_dir_all(root.join("deleted")).unwrap();
+    fs::write(root.join("deleted/stale.txt"), b"x").unwrap();
+    fs::write(root.join("kept.txt"), b"x").unwrap();
+
+    let mut cache = SearchCache::walk_fs(root);
+    assert_eq!(cache.search("stale.txt").unwrap().len(), 1);
+    let start_id = cache.last_event_id();
+
+    // 真删目录、真建文件，然后把它们和 root 级 / `/` 上的 dropped 事件打在一批里。
+    fs::remove_dir_all(root.join("deleted")).unwrap();
+    fs::write(root.join("added.txt"), b"x").unwrap();
+
+    let batch = vec![
+        FsEvent {
+            path: root.join("deleted"),
+            id: start_id + 1,
+            flag: EventFlag::ItemRemoved | EventFlag::ItemIsDir,
+        },
+        FsEvent {
+            path: root.to_path_buf(),
+            id: 0,
+            flag: EventFlag::RootChanged,
+        },
+        FsEvent {
+            path: PathBuf::from("/"),
+            id: start_id + 2,
+            flag: EventFlag::MustScanSubDirs | EventFlag::KernelDropped,
+        },
+        FsEvent {
+            path: root.join("added.txt"),
+            id: start_id + 3,
+            flag: EventFlag::ItemCreated | EventFlag::ItemIsFile,
+        },
+    ];
+    let outcome = cache.handle_fs_events(batch);
+
+    assert!(
+        matches!(outcome, Err(crate::HandleFSEError::Rescan)),
+        "a batch with dropped/rescan events still asks for a full rescan"
+    );
+    assert_eq!(cache.rescan_count(), 1, "one rescan request per affected batch");
+    assert_eq!(cache.search("stale.txt").unwrap().len(), 0, "the deletion must be applied");
+    assert_eq!(cache.search("added.txt").unwrap().len(), 1, "the creation must be applied");
+    assert_eq!(cache.search("kept.txt").unwrap().len(), 1, "unrelated results stay");
+    assert_eq!(
+        cache.last_event_id(), start_id + 3,
+        "the event cursor advances past the whole original batch"
+    );
+}

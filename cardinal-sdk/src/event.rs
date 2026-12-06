@@ -27,8 +27,14 @@ impl FsEvent {
     pub fn should_rescan(&self, root: &Path) -> bool {
         match self.flag.scan_type() {
             ScanType::ReScan => true,
-            ScanType::SingleNode | ScanType::Folder if self.path == root => true,
-            ScanType::SingleNode | ScanType::Folder | ScanType::Nop => false,
+            // [port:cardisoft/62a0d40] FSEvents 在事件丢失时会往 `/` 报一条
+            // dropped 事件，与 watch root 是什么无关。不认这条的话：① 该触发的
+            // 全盘重扫没触发；② `/` 会被当成普通增量路径送去 scan_path_recursive，
+            // 而那里 parent().expect() 对 `/` 拿到 None，直接 panic 掉后台线程。
+            ScanType::SingleNode | ScanType::Folder => {
+                self.path == root || self.path == Path::new("/")
+            }
+            ScanType::Nop => false,
         }
     }
 }
