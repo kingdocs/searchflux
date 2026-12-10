@@ -441,14 +441,16 @@ pub fn set_watch_config(
 
 #[tauri::command]
 pub async fn open_in_finder(path: String) {
-    if let Err(e) = Command::new("open").arg("-R").arg(&path).spawn() {
+    // [port:cardisoft/61a1dd7] -- keeps a leading-dash path from being parsed as an option
+    if let Err(e) = Command::new("open").arg("-R").arg("--").arg(&path).spawn() {
         error!("Failed to reveal path in Finder: {e}");
     }
 }
 
 #[tauri::command]
 pub async fn open_path(path: String) {
-    if let Err(e) = Command::new("open").arg(&path).spawn() {
+    // [port:cardisoft/61a1dd7] -- keeps a leading-dash path from being parsed as an option
+    if let Err(e) = Command::new("open").arg("--").arg(&path).spawn() {
         error!("Failed to open path: {e}");
     }
 }
